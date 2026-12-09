@@ -1,14 +1,23 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { tg } from './telegram';
+import { inTelegram, tg } from './telegram';
 import './index.css';
 import App from './App';
 
-tg.ready();
-tg.expand();
+async function start() {
+  if (import.meta.env.DEV && !inTelegram) {
+    const { setupMock } = await import('./dev/mock');
+    setupMock();
+  }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+  tg.ready();
+  tg.expand();
+
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}
+
+void start();
