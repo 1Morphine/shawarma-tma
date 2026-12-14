@@ -1,8 +1,8 @@
 # Shawarma TMA
 
-Мини-приложение в Telegram под заказ шавермы. Пока это черновик на React и Vite, верстка и логика еще допиливаются.
+Мини-приложение в Telegram под заказ шавермы. Фронтенд на React и Vite, API работает через Vercel Functions, данные хранятся в Neon.
 
-Нужен как фронт для TMA, чтобы потом прикрутить бота, авторизацию и базу.
+Авторизация API проверяет Telegram init data; локально можно включить mock-авторизацию.
 
 ## Что внутри
 
@@ -51,10 +51,10 @@ npm install
 
 ```
 
-2. Запускаем дев-сервер:
+2. Запускаем фронтенд вместе с Vercel Functions:
 
 ```bash
-npm run dev
+npx vercel dev
 
 ```
 
@@ -63,6 +63,7 @@ npm run dev
 ## Скрипты
 
 * `npm run dev` — локальный запуск.
+* `npx vercel dev` — локальный запуск фронтенда и Vercel Functions.
 * `npm run build` — проверка типов и сборка в `dist`.
 * `npm run lint` — проверка кода через ESLint.
 * `npm run preview` — посмотреть собранный `dist` локально.
