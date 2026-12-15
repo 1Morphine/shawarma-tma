@@ -1,11 +1,11 @@
-create table categories (
+create table if not exists categories (
   id serial primary key,
   name text not null,
   sort int not null default 0,
   is_hidden boolean not null default false
 );
 
-create table menu_items (
+create table if not exists menu_items (
   id serial primary key,
   category_id int not null references categories(id) on delete restrict,
   name text not null,
@@ -17,7 +17,7 @@ create table menu_items (
   sort int not null default 0
 );
 
-create table orders (
+create table if not exists orders (
   id serial primary key,
   tg_user_id bigint not null,
   customer_name text not null,
@@ -34,7 +34,7 @@ create table orders (
   updated_at timestamptz not null default now()
 );
 
-create table order_items (
+create table if not exists order_items (
   id serial primary key,
   order_id int not null references orders(id) on delete cascade,
   item_id int references menu_items(id) on delete set null,
@@ -43,6 +43,6 @@ create table order_items (
   qty int not null check (qty > 0)
 );
 
-create index idx_menu_items_category on menu_items(category_id);
-create index idx_orders_tg_user on orders(tg_user_id);
-create index idx_order_items_order on order_items(order_id);
+create index if not exists idx_menu_items_category on menu_items(category_id);
+create index if not exists idx_orders_tg_user on orders(tg_user_id);
+create index if not exists idx_order_items_order on order_items(order_id);

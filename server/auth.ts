@@ -8,7 +8,8 @@ export type AuthUser = {
 };
 
 export function mockAuthAllowed(request: Request): boolean {
-  if (process.env.ALLOW_MOCK_AUTH !== '1') {
+  const vercelEnv = process.env.VERCEL_ENV ?? 'development';
+  if (vercelEnv !== 'development' || process.env.ALLOW_MOCK_AUTH !== '1') {
     return false;
   }
 
