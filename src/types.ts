@@ -27,3 +27,44 @@ export interface MenuResponse {
   categories: Category[];
   items: MenuItem[];
 }
+
+export type DeliveryType = 'delivery' | 'pickup';
+
+export type OrderStatus =
+  | 'new'
+  | 'accepted'
+  | 'cooking'
+  | 'delivering'
+  | 'done'
+  | 'cancelled';
+
+export interface OrderItem {
+  id: number;
+  itemId: number | null;
+  name: string;
+  price: number;
+  qty: number;
+}
+
+export interface Order {
+  id: number;
+  tgUserId: number;
+  customerName: string;
+  phone: string;
+  deliveryType: DeliveryType;
+  address: string | null;
+  comment: string;
+  status: OrderStatus;
+  total: number;
+  createdAt: string;
+  updatedAt: string;
+  items: OrderItem[];
+}
+
+export interface CreateOrderPayload {
+  items: Array<{ itemId: number; qty: number }>;
+  deliveryType: DeliveryType;
+  phone: string;
+  address?: string;
+  comment?: string;
+}

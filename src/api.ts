@@ -1,5 +1,5 @@
 import { authHeader } from './telegram';
-import type { Me, MenuResponse } from './types';
+import type { CreateOrderPayload, Me, MenuResponse, Order } from './types';
 
 export async function apiFetch(
   input: RequestInfo | URL,
@@ -59,4 +59,13 @@ export async function fetchMenu(all = false): Promise<MenuResponse> {
   const url = all ? '/api/menu?all=1' : '/api/menu';
   const response = await apiFetch(url);
   return (await response.json()) as MenuResponse;
+}
+
+export async function createOrder(payload: CreateOrderPayload): Promise<Order> {
+  const response = await apiFetch('/api/orders', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  const body = (await response.json()) as { order: Order };
+  return body.order;
 }

@@ -27,6 +27,46 @@ export function hapticNotification(
   }
 }
 
+/** Показывает нативное предупреждение в Telegram или обычный alert вне его. */
+export function showAlert(message: string): void {
+  if (inTelegram) {
+    try {
+      tg.showAlert(message);
+      return;
+    } catch {
+      // Fallback to window.alert if showAlert is unsupported.
+    }
+  }
+  window.alert(message);
+}
+
+/** Проверяет, поддерживается ли указанная версия Telegram WebApp API. */
+export function isTgVersionAtLeast(version: string): boolean {
+  if (!inTelegram) return false;
+  try {
+    return tg.isVersionAtLeast(version);
+  } catch {
+    return false;
+  }
+}
+
+/** Запрашивает разрешение боту писать пользователю в ЛС, если его ещё нет. */
+export function ensureWriteAccess(): Promise<void> {
+  if (!isTgVersionAtLeast('6.9')) {
+    return Promise.resolve();
+  }
+  if (tg.initDataUnsafe.user?.allows_write_to_pm) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    try {
+      tg.requestWriteAccess(() => resolve());
+    } catch {
+      resolve();
+    }
+  });
+}
+
 /** Данные пользователя для локальной разработки. */
 export const devMock: {
   user: {
