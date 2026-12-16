@@ -56,6 +56,7 @@ export interface Order {
   comment: string;
   status: OrderStatus;
   total: number;
+  notifyError?: string | null;
   createdAt: string;
   updatedAt: string;
   items: OrderItem[];

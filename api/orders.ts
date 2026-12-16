@@ -6,7 +6,8 @@ async function getOrder(orderId: number) {
   const [order] = await sql`
     select id, tg_user_id as "tgUserId", customer_name as "customerName",
            phone, delivery_type as "deliveryType", address, comment,
-           status, total, created_at as "createdAt", updated_at as "updatedAt"
+           status, total, notify_error as "notifyError",
+           created_at as "createdAt", updated_at as "updatedAt"
     from orders
     where id = ${orderId}
   `;
@@ -38,7 +39,8 @@ export const GET = withHttpHandler(async (request) => {
       orders = await sql`
         select id, tg_user_id as "tgUserId", customer_name as "customerName",
                phone, delivery_type as "deliveryType", address, comment,
-               status, total, created_at as "createdAt", updated_at as "updatedAt"
+               status, total, notify_error as "notifyError",
+               created_at as "createdAt", updated_at as "updatedAt"
         from orders
         where status in ('new', 'accepted', 'cooking', 'delivering')
         order by created_at desc, id desc
@@ -47,7 +49,8 @@ export const GET = withHttpHandler(async (request) => {
       orders = await sql`
         select id, tg_user_id as "tgUserId", customer_name as "customerName",
                phone, delivery_type as "deliveryType", address, comment,
-               status, total, created_at as "createdAt", updated_at as "updatedAt"
+               status, total, notify_error as "notifyError",
+               created_at as "createdAt", updated_at as "updatedAt"
         from orders
         where status = ${status}
         order by created_at desc, id desc
@@ -56,7 +59,8 @@ export const GET = withHttpHandler(async (request) => {
       orders = await sql`
         select id, tg_user_id as "tgUserId", customer_name as "customerName",
                phone, delivery_type as "deliveryType", address, comment,
-               status, total, created_at as "createdAt", updated_at as "updatedAt"
+               status, total, notify_error as "notifyError",
+               created_at as "createdAt", updated_at as "updatedAt"
         from orders
         order by created_at desc, id desc
       `;
@@ -65,16 +69,51 @@ export const GET = withHttpHandler(async (request) => {
     orders = await sql`
       select id, tg_user_id as "tgUserId", customer_name as "customerName",
              phone, delivery_type as "deliveryType", address, comment,
-             status, total, created_at as "createdAt", updated_at as "updatedAt"
+             status, total, notify_error as "notifyError",
+             created_at as "createdAt", updated_at as "updatedAt"
       from orders
       where tg_user_id = ${user.id}
       order by created_at desc, id desc
     `;
   }
 
-  const withItems = await Promise.all(
-    orders.map(async (order) => getOrder(Number(order.id))),
-  );
+  if (orders.length === 0) {
+    return jsonOk({ orders: [] });
+  }
+
+  const ids = orders.map((order) => Number(order.id));
+  const allItems = await sql`
+    select id, order_id as "orderId", item_id as "itemId", name, price, qty
+    from order_items
+    where order_id = any(${ids}::int[])
+    order by id asc
+  `;
+
+  const itemsByOrderId = new Map<number, Array<{
+    id: unknown;
+    itemId: unknown;
+    name: unknown;
+    price: unknown;
+    qty: unknown;
+  }>>();
+
+  for (const row of allItems) {
+    const orderId = Number(row.orderId);
+    const list = itemsByOrderId.get(orderId) ?? [];
+    list.push({
+      id: row.id,
+      itemId: row.itemId,
+      name: row.name,
+      price: row.price,
+      qty: row.qty,
+    });
+    itemsByOrderId.set(orderId, list);
+  }
+
+  const withItems = orders.map((order) => ({
+    ...order,
+    items: itemsByOrderId.get(Number(order.id)) ?? [],
+  }));
   return jsonOk({ orders: withItems });
 });
 

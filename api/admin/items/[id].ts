@@ -1,6 +1,6 @@
 import { requireAdmin } from '../../../server/auth.js';
 import { sql } from '../../../server/db.js';
-import { HttpError, jsonOk, positiveId, readJsonObject, withHttpHandler } from '../../../server/http.js';
+import { HttpError, jsonOk, normalizeHttpsPhotoUrl, positiveId, readJsonObject, withHttpHandler } from '../../../server/http.js';
 
 export const PATCH = withHttpHandler(async (request) => {
   requireAdmin(request);
@@ -13,7 +13,7 @@ export const PATCH = withHttpHandler(async (request) => {
   const sort = body.sort === undefined ? null : body.sort;
   const name = typeof body.name === 'string' ? body.name.trim() : null;
   const description = typeof body.description === 'string' ? body.description.trim() : null;
-  const photoUrl = typeof body.photoUrl === 'string' ? body.photoUrl.trim() || null : null;
+  const photoUrl = body.photoUrl === undefined ? null : normalizeHttpsPhotoUrl(body.photoUrl);
   const isAvailable = typeof body.isAvailable === 'boolean' ? body.isAvailable : null;
   const isHidden = typeof body.isHidden === 'boolean' ? body.isHidden : null;
 
@@ -34,10 +34,6 @@ export const PATCH = withHttpHandler(async (request) => {
   }
   if (body.description !== undefined && typeof body.description !== 'string') {
     throw new HttpError(400, 'Неверное описание блюда');
-  }
-  if (body.photoUrl !== undefined &&
-      body.photoUrl !== null && typeof body.photoUrl !== 'string') {
-    throw new HttpError(400, 'Неверная ссылка на фото');
   }
   if (body.isAvailable !== undefined && isAvailable === null) {
     throw new HttpError(400, 'Неверное значение наличия');

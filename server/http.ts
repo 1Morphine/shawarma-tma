@@ -42,6 +42,31 @@ export async function readJsonObject(
   return body as Record<string, unknown>;
 }
 
+export function normalizeHttpsPhotoUrl(value: unknown): string | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (typeof value !== 'string') {
+    throw new HttpError(400, 'Неверная ссылка на фото');
+  }
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new HttpError(400, 'Неверная ссылка на фото');
+  }
+
+  if (parsed.protocol !== 'https:') {
+    throw new HttpError(400, 'Ссылка на фото должна начинаться с https://');
+  }
+  return trimmed;
+}
+
 export function withHttpHandler(
   handler: (request: Request) => Promise<Response>,
 ): (request: Request) => Promise<Response> {

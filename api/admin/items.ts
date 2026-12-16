@@ -1,6 +1,6 @@
 import { requireAdmin } from '../../server/auth.js';
 import { sql } from '../../server/db.js';
-import { HttpError, jsonOk, readJsonObject, withHttpHandler } from '../../server/http.js';
+import { HttpError, jsonOk, normalizeHttpsPhotoUrl, readJsonObject, withHttpHandler } from '../../server/http.js';
 
 export const POST = withHttpHandler(async (request) => {
   requireAdmin(request);
@@ -24,10 +24,7 @@ export const POST = withHttpHandler(async (request) => {
   if (body.description !== undefined && typeof body.description !== 'string') {
     throw new HttpError(400, 'Неверное описание блюда');
   }
-  if (body.photoUrl !== undefined &&
-      body.photoUrl !== null && typeof body.photoUrl !== 'string') {
-    throw new HttpError(400, 'Неверная ссылка на фото');
-  }
+  const photoUrl = normalizeHttpsPhotoUrl(body.photoUrl);
   if (body.isAvailable !== undefined && typeof body.isAvailable !== 'boolean') {
     throw new HttpError(400, 'Неверное значение наличия');
   }
@@ -51,7 +48,7 @@ export const POST = withHttpHandler(async (request) => {
     ) values (
       ${categoryId}, ${body.name.trim()}, ${price},
       ${typeof body.description === 'string' ? body.description.trim() : ''},
-      ${typeof body.photoUrl === 'string' ? body.photoUrl.trim() || null : null},
+      ${photoUrl},
       ${body.isAvailable === undefined ? true : body.isAvailable},
       ${body.isHidden === undefined ? false : body.isHidden},
       ${sort}

@@ -1,12 +1,15 @@
 import { authenticate } from '../../server/auth.js';
 import { sql } from '../../server/db.js';
 import { HttpError, jsonOk, positiveId, readJsonObject, withHttpHandler } from '../../server/http.js';
+import { formatOrderStatusNotification, sendTelegramMessage } from '../../server/telegram.js';
+import type { DeliveryType, OrderStatus } from '../../src/types.js';
 
 async function getOrder(orderIdValue: number) {
   const [order] = await sql`
     select id, tg_user_id as "tgUserId", customer_name as "customerName",
            phone, delivery_type as "deliveryType", address, comment,
-           status, total, created_at as "createdAt", updated_at as "updatedAt"
+           status, total, notify_error as "notifyError",
+           created_at as "createdAt", updated_at as "updatedAt"
     from orders
     where id = ${orderIdValue}
   `;
@@ -41,13 +44,14 @@ export const PATCH = withHttpHandler(async (request) => {
   const body = await readJsonObject(request);
 
   const status = typeof body.status === 'string' ? body.status : '';
-  const allowed = ['new', 'accepted', 'cooking', 'delivering', 'done', 'cancelled'];
-  if (!allowed.includes(status)) {
+  const allowed: OrderStatus[] = ['new', 'accepted', 'cooking', 'delivering', 'done', 'cancelled'];
+  if (!allowed.includes(status as OrderStatus)) {
     throw new HttpError(400, 'Неверный статус заказа');
   }
+  const nextStatus = status as OrderStatus;
 
   const [existing] = await sql`
-    select id, tg_user_id as "tgUserId", status
+    select id, tg_user_id as "tgUserId", status, delivery_type as "deliveryType"
     from orders
     where id = ${id}
   `;
@@ -55,29 +59,51 @@ export const PATCH = withHttpHandler(async (request) => {
     throw new HttpError(404, 'Заказ не найден');
   }
 
-  if (!user.isAdmin) {
+  if (user.isAdmin) {
+    if (existing.status === 'done' || existing.status === 'cancelled') {
+      throw new HttpError(409, 'Закрытый заказ нельзя изменить');
+    }
+  } else {
     if (Number(existing.tgUserId) !== user.id) {
       throw new HttpError(404, 'Заказ не найден');
     }
-    if (status !== 'cancelled' || existing.status !== 'new') {
+    if (nextStatus !== 'cancelled' || existing.status !== 'new') {
       throw new HttpError(403, 'Заказ нельзя изменить');
     }
   }
+
   const [updated] = user.isAdmin
     ? await sql`
         update orders
-        set status = ${status}, updated_at = now()
-        where id = ${id}
+        set status = ${nextStatus}, updated_at = now()
+        where id = ${id} and status not in ('done', 'cancelled')
         returning id
       `
     : await sql`
         update orders
-        set status = ${status}, updated_at = now()
+        set status = ${nextStatus}, updated_at = now()
         where id = ${id} and tg_user_id = ${user.id} and status = 'new'
         returning id
       `;
   if (!updated) {
     throw new HttpError(409, 'Статус заказа уже изменился');
   }
+
+  if (user.isAdmin) {
+    const notifyError = await sendTelegramMessage(
+      Number(existing.tgUserId),
+      formatOrderStatusNotification(
+        id,
+        nextStatus,
+        existing.deliveryType as DeliveryType,
+      ),
+    );
+    await sql`
+      update orders
+      set notify_error = ${notifyError}
+      where id = ${id}
+    `;
+  }
+
   return jsonOk({ order: await getOrder(id) });
 });
