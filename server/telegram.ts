@@ -1,24 +1,106 @@
 import type { DeliveryType, OrderStatus } from '../src/types.js';
 
-const STATUS_TEXT: Record<OrderStatus, string> = {
-  new: 'новый',
-  accepted: 'принят',
-  cooking: 'готовится',
-  delivering: 'в пути',
-  done: 'доставлен',
-  cancelled: 'отменён',
-};
+export interface NotificationOrderItem {
+  name: string;
+  price: number;
+  qty: number;
+}
 
-export function formatOrderStatusNotification(
+export interface NotificationOrder {
+  id: number;
+  status: OrderStatus;
+  deliveryType: DeliveryType;
+  address: string | null;
+  total: number;
+  items: NotificationOrderItem[];
+}
+
+export function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+}
+
+function getStatusHeader(
   orderId: number,
   status: OrderStatus,
   deliveryType: DeliveryType,
-): string {
-  const label =
-    status === 'delivering' && deliveryType === 'pickup'
-      ? 'готов к выдаче'
-      : STATUS_TEXT[status];
-  return `Заказ №${orderId}: ${label}`;
+): { title: string; subtitle: string } {
+  switch (status) {
+    case 'new':
+      return {
+        title: `🆕 <b>Заказ №${orderId} оформлен</b>`,
+        subtitle: 'Мы уже получили ваш заказ и скоро возьмём его в работу.',
+      };
+    case 'accepted':
+      return {
+        title: `✅ <b>Заказ №${orderId} принят!</b>`,
+        subtitle: 'Оператор подтвердил заказ и передал его на кухню.',
+      };
+    case 'cooking':
+      return {
+        title: `👨‍🍳 <b>Заказ №${orderId} готовится</b>`,
+        subtitle: 'Собираем свежую шаверму прямо сейчас.',
+      };
+    case 'delivering':
+      return deliveryType === 'pickup'
+        ? {
+            title: `🛍 <b>Заказ №${orderId} готов к выдаче!</b>`,
+            subtitle: 'Можно подходить и забирать на точке самовывоза.',
+          }
+        : {
+            title: `🛵 <b>Заказ №${orderId} в пути!</b>`,
+            subtitle: 'Курьер уже выехал с вашим заказом.',
+          };
+    case 'done':
+      return deliveryType === 'pickup'
+        ? {
+            title: `🎉 <b>Заказ №${orderId} выдан!</b>`,
+            subtitle: 'Спасибо за заказ, приятного аппетита!',
+          }
+        : {
+            title: `🎉 <b>Заказ №${orderId} доставлен!</b>`,
+            subtitle: 'Спасибо за заказ, приятного аппетита!',
+          };
+    case 'cancelled':
+      return {
+        title: `❌ <b>Заказ №${orderId} отменён</b>`,
+        subtitle: 'Если нужно что-то изменить, будем рады новому заказу в меню.',
+      };
+  }
+}
+
+export function formatOrderStatusNotification(order: NotificationOrder): string {
+  const { title, subtitle } = getStatusHeader(
+    order.id,
+    order.status,
+    order.deliveryType,
+  );
+
+  const lines: string[] = [title, subtitle];
+
+  if (order.items.length > 0) {
+    lines.push('');
+    lines.push('<b>Состав:</b>');
+    for (const item of order.items) {
+      const sum = item.price * item.qty;
+      lines.push(`• ${escapeHtml(item.name)} × ${item.qty} — ${sum} ₽`);
+    }
+  }
+
+  lines.push('');
+  lines.push(`<b>Итого:</b> ${order.total} ₽`);
+
+  if (order.deliveryType === 'pickup') {
+    lines.push('<b>Получение:</b> Самовывоз');
+  } else if (order.address) {
+    lines.push(`<b>Доставка:</b> ${escapeHtml(order.address)}`);
+  } else {
+    lines.push('<b>Получение:</b> Доставка');
+  }
+
+  return lines.join('\n');
 }
 
 export async function sendTelegramMessage(
@@ -36,7 +118,11 @@ export async function sendTelegramMessage(
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: chatId, text }),
+        body: JSON.stringify({
+          chat_id: chatId,
+          text,
+          parse_mode: 'HTML',
+        }),
         signal: AbortSignal.timeout(5000),
       },
     );
@@ -54,6 +140,11 @@ export async function sendTelegramMessage(
 
     return null;
   } catch (error: unknown) {
-    return error instanceof Error ? error.message : 'Не удалось отправить сообщение';
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      return 'Превышено время ожидания ответа от Telegram';
+    }
+    return error instanceof Error
+      ? error.message
+      : 'Не удалось отправить сообщение';
   }
 }

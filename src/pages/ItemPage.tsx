@@ -65,7 +65,10 @@ export default function ItemPage() {
           </div>
 
           {item.description && (
-            <p className="item-detail-desc">{item.description}</p>
+            <div className="item-detail-desc-block">
+              <span className="item-detail-desc-label">Состав</span>
+              <p className="item-detail-desc">{item.description}</p>
+            </div>
           )}
 
           <div className="item-detail-actions">

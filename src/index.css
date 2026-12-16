@@ -378,6 +378,8 @@ code {
 }
 
 .item-detail-img {
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
   border-bottom: 1px solid var(--border);
 }
 
@@ -406,10 +408,24 @@ code {
   color: var(--text-h);
 }
 
+.item-detail-desc-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.item-detail-desc-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--hint);
+}
+
 .item-detail-desc {
   font-size: 15px;
-  color: var(--hint);
-  line-height: 1.45;
+  color: var(--text);
+  line-height: 1.5;
 }
 
 .item-detail-actions {

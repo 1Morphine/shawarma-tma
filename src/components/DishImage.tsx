@@ -6,10 +6,20 @@ interface DishImageProps {
   className?: string;
 }
 
-export default function DishImage({ src, alt, className = '' }: DishImageProps) {
-  const [failed, setFailed] = useState(false);
+function isValidHttpsUrl(value: string | null): value is string {
+  if (!value) return false;
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 
-  if (!src || failed) {
+export default function DishImage({ src, alt, className = '' }: DishImageProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const safeSrc = isValidHttpsUrl(src) ? src : null;
+
+  if (!safeSrc || failedSrc === safeSrc) {
     return (
       <div className={`dish-img-placeholder ${className}`.trim()} aria-label={alt}>
         <span aria-hidden="true">🥙</span>
@@ -19,11 +29,12 @@ export default function DishImage({ src, alt, className = '' }: DishImageProps) 
 
   return (
     <img
-      src={src}
+      src={safeSrc}
       alt={alt}
       loading="lazy"
+      decoding="async"
       className={`dish-img ${className}`.trim()}
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(safeSrc)}
     />
   );
 }

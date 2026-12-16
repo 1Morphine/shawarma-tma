@@ -51,7 +51,8 @@ export const PATCH = withHttpHandler(async (request) => {
   const nextStatus = status as OrderStatus;
 
   const [existing] = await sql`
-    select id, tg_user_id as "tgUserId", status, delivery_type as "deliveryType"
+    select id, tg_user_id as "tgUserId", status,
+           delivery_type as "deliveryType", address, total
     from orders
     where id = ${id}
   `;
@@ -90,13 +91,26 @@ export const PATCH = withHttpHandler(async (request) => {
   }
 
   if (user.isAdmin) {
+    const items = await sql`
+      select name, price, qty
+      from order_items
+      where order_id = ${id}
+      order by id asc
+    `;
     const notifyError = await sendTelegramMessage(
       Number(existing.tgUserId),
-      formatOrderStatusNotification(
+      formatOrderStatusNotification({
         id,
-        nextStatus,
-        existing.deliveryType as DeliveryType,
-      ),
+        status: nextStatus,
+        deliveryType: existing.deliveryType as DeliveryType,
+        address: (existing.address as string | null) ?? null,
+        total: Number(existing.total),
+        items: items.map((item) => ({
+          name: String(item.name),
+          price: Number(item.price),
+          qty: Number(item.qty),
+        })),
+      }),
     );
     await sql`
       update orders
