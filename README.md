@@ -1,70 +1,67 @@
-# Shawarma TMA
+# Шаверма — Telegram Mini App
 
-Мини-приложение в Telegram под заказ шавермы. Фронтенд на React и Vite, API работает через Vercel Functions, данные хранятся в Neon.
+Telegram Mini App для заказа шавермы с каталогом меню, корзиной, оформлением доставки или самовывоза и отслеживанием статуса заказа в реальном времени без перезагрузки страницы. Оператор получает живую ленту заказов с фильтрацией, пошаговой сменой статуса, уведомлениями клиенту через Telegram Bot API и редактором меню.
 
-Авторизация API проверяет Telegram init data; локально можно включить mock-авторизацию.
+- Бот в Telegram: [t.me/ne_golodai_bot](https://t.me/ne_golodai_bot)
+- Production-адрес: `https://shawarma-tma-bice.vercel.app`
 
-## Что внутри
+## Стек
 
-* React 19
-* TypeScript
-* Vite
-* ESLint
-* CSS (светлая/темная тема и адаптив)
+- **Frontend:** React 19, TypeScript, Vite, React Router 8, Telegram WebApp SDK
+- **Backend:** Vercel Serverless Functions (`api/`), `@tma.js/init-data-node`
+- **Database:** PostgreSQL (Neon, `@neondatabase/serverless`)
 
-## Файлы
+## Как запустить локально
 
-* `src/App.tsx` — главный экран, сейчас там просто заголовок «Шаверма».
-* `src/main.tsx` — запуск приложения и подключение стилей.
-* `src/index.css` — общие стили, переменные, темы, адаптив.
-* `public/` — иконки, фавиконка и прочая статика.
-* `index.html` — точка входа в HTML.
-* `package.json` — зависимости и команды.
-* `vite.config.ts` — конфиг Vite, подключен плагин React.
-* `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json` — настройки TS.
-* `eslint.config.js` — правила линта.
-* `.env.example` — шаблон переменных. Локальный `.env` в гит не улетает.
-* `.gitignore` — игнор для зависимостей, билда, секретов и мусора редактора.
+Понадобятся Node.js (20+) и npm.
+
+1. Установите зависимости:
+   ```bash
+   npm i
+   ```
+2. Привяжите проект к Vercel и подтяните переменные окружения:
+   ```bash
+   npx vercel link
+   npx vercel env pull .env
+   ```
+3. При необходимости примените миграции (и сиды) базы данных:
+   ```bash
+   npm run db:migrate
+   npm run db:seed
+   ```
+4. Запустите локальный сервер (фронтенд + API):
+   ```bash
+   npx vercel dev
+   ```
+5. Откройте в браузере в режиме мок-авторизации (`ALLOW_MOCK_AUTH=1` в `.env`):
+   - Клиент: `http://localhost:3000/?mock=client`
+   - Оператор: `http://localhost:3000/admin?mock=admin`
+   - С мобильной консолью (только в dev): добавьте `&eruda` или `?eruda`
 
 ## Переменные окружения
 
-Перед запуском интеграций нужно скопировать шаблон:
+| Переменная | Назначение | Окружения |
+| --- | --- | --- |
+| `BOT_TOKEN` | Токен Telegram-бота для проверки `initData` и отправки уведомлений | Production (Sensitive), Preview (Sensitive), Local `.env` |
+| `ADMIN_IDS` | Список Telegram ID операторов через запятую | Production, Preview, Local `.env` |
+| `DATABASE_URL` | Строка подключения к PostgreSQL (Neon) | Production, Preview, Development |
+| `ALLOW_MOCK_AUTH` | Включает мок-вход (`1`) только на `localhost` в dev-режиме; на Vercel не задаётся | Только Local `.env` |
 
-```bash
-cp .env.example .env
+## Список API
 
-```
+- `GET /api/ping` — проверка доступности API и базы данных
+- `GET /api/me` — текущий авторизованный пользователь (`id`, `firstName`, `isAdmin`)
+- `GET /api/menu` — категории и блюда (с `?all=1` для оператора — включая скрытые)
+- `GET /api/orders` — заказы текущего пользователя (или все / по фильтру `status` с `?scope=all` для оператора)
+- `POST /api/orders` — оформление нового заказа с пересчётом цен на сервере
+- `GET /api/orders/:id` — карточка заказа (чужой заказ → `404`)
+- `PATCH /api/orders/:id` — смена статуса заказа оператором (с отправкой уведомления в Telegram и записью `notify_error`) или отмена клиентом из `new` в `cancelled`
+- `POST /api/admin/categories` — создание категории (только оператор)
+- `PATCH /api/admin/categories/:id` — редактирование / скрытие категории (только оператор)
+- `POST /api/admin/items` — создание блюда с проверкой `https://` для фото (только оператор)
+- `PATCH /api/admin/items/:id` — редактирование / наличие / скрытие блюда (только оператор)
 
-* `BOT_TOKEN` — токен от бота для работы с Bot API.
-* `ADMIN_IDS` — ID админов в телеге.
-* `DATABASE_URL` — подключение к БД (заказы и остальное).
-* `ALLOW_MOCK_AUTH=1` — тестовый вход на время разработки. На проде лучше выключить, чтобы не забыть.
+## Реализованные бонусы
 
-## Как поднять локально
-
-Понадобятся Node.js и npm.
-
-1. Ставим пакеты:
-
-```bash
-npm install
-
-```
-
-2. Запускаем фронтенд вместе с Vercel Functions:
-
-```bash
-npx vercel dev
-
-```
-
-3. Переходим по ссылке из терминала.
-
-## Скрипты
-
-* `npm run dev` — локальный запуск.
-* `npx vercel dev` — локальный запуск фронтенда и Vercel Functions.
-* `npm run build` — проверка типов и сборка в `dist`.
-* `npm run lint` — проверка кода через ESLint.
-* `npm run preview` — посмотреть собранный `dist` локально.
-
+- Отмена заказа клиентом на экране заказа (доступна только в статусе «Новый», сервер проверяет владельца и переход `new` → `cancelled`).
+- Условное подключение `eruda` по параметру `?eruda` только в dev-сборке (`import.meta.env.DEV`).
