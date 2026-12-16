@@ -6,6 +6,7 @@ import { usePolling } from '../hooks/usePolling';
 import {
   formatOrderDate,
   getOrderStatusMeta,
+  getPaymentTypeLabel,
   isTerminalOrderStatus,
 } from '../orders';
 import { hapticNotification, showAlert } from '../telegram';
@@ -147,6 +148,7 @@ function AdminOrdersFeed() {
               order.status,
               order.deliveryType,
             );
+            const paymentLabel = getPaymentTypeLabel(order.paymentType);
             const nextStep = getNextStep(order.status, order.deliveryType);
             const isTerminal = isTerminalOrderStatus(order.status);
             const isBusy = updatingId === order.id;
@@ -177,6 +179,12 @@ function AdminOrdersFeed() {
                     ? 'Самовывоз'
                     : `Доставка: ${order.address || '—'}`}
                 </div>
+
+                {paymentLabel && (
+                  <div className="admin-order-delivery">
+                    Оплата при получении: {paymentLabel}
+                  </div>
+                )}
 
                 {order.comment && (
                   <p className="admin-order-comment">

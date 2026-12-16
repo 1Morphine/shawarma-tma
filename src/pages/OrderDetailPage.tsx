@@ -8,6 +8,7 @@ import { usePolling } from '../hooks/usePolling';
 import {
   formatOrderDate,
   getOrderStatusMeta,
+  getPaymentTypeLabel,
   isTerminalOrderStatus,
 } from '../orders';
 import { hapticNotification, showAlert } from '../telegram';
@@ -89,6 +90,7 @@ function OrderDetailContent({ orderId }: { orderId: number }) {
   }
 
   const statusMeta = getOrderStatusMeta(order.status, order.deliveryType);
+  const paymentLabel = getPaymentTypeLabel(order.paymentType);
   const isTerminal = isTerminalOrderStatus(order.status);
 
   return (
@@ -118,6 +120,12 @@ function OrderDetailContent({ orderId }: { orderId: number }) {
             <div className="order-meta-row">
               <dt>Адрес</dt>
               <dd>{order.address}</dd>
+            </div>
+          )}
+          {paymentLabel && (
+            <div className="order-meta-row">
+              <dt>Оплата при получении</dt>
+              <dd>{paymentLabel}</dd>
             </div>
           )}
           <div className="order-meta-row">

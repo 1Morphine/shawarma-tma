@@ -2,12 +2,13 @@ import { authenticate } from '../../server/auth.js';
 import { sql } from '../../server/db.js';
 import { HttpError, jsonOk, positiveId, readJsonObject, withHttpHandler } from '../../server/http.js';
 import { formatOrderStatusNotification, sendTelegramMessage } from '../../server/telegram.js';
-import type { DeliveryType, OrderStatus } from '../../src/types.js';
+import type { DeliveryType, OrderStatus, PaymentType } from '../../src/types.js';
 
 async function getOrder(orderIdValue: number) {
   const [order] = await sql`
     select id, tg_user_id as "tgUserId", customer_name as "customerName",
-           phone, delivery_type as "deliveryType", address, comment,
+           phone, delivery_type as "deliveryType", address,
+           payment_type as "paymentType", comment,
            status, total, notify_error as "notifyError",
            created_at as "createdAt", updated_at as "updatedAt"
     from orders
@@ -52,7 +53,8 @@ export const PATCH = withHttpHandler(async (request) => {
 
   const [existing] = await sql`
     select id, tg_user_id as "tgUserId", status,
-           delivery_type as "deliveryType", address, total
+           delivery_type as "deliveryType", address,
+           payment_type as "paymentType", total
     from orders
     where id = ${id}
   `;
@@ -104,6 +106,7 @@ export const PATCH = withHttpHandler(async (request) => {
         status: nextStatus,
         deliveryType: existing.deliveryType as DeliveryType,
         address: (existing.address as string | null) ?? null,
+        paymentType: (existing.paymentType as PaymentType | null) ?? null,
         total: Number(existing.total),
         items: items.map((item) => ({
           name: String(item.name),

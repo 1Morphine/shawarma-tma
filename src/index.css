@@ -571,6 +571,16 @@ code {
   border: 1px solid var(--border);
 }
 
+.payment-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
 .delivery-option {
   height: 36px;
   border: 0;

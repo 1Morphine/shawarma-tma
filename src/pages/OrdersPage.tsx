@@ -5,6 +5,7 @@ import { usePolling } from '../hooks/usePolling';
 import {
   formatOrderDate,
   getOrderStatusMeta,
+  getPaymentTypeLabel,
   isTerminalOrderStatus,
 } from '../orders';
 
@@ -59,6 +60,7 @@ export default function OrdersPage() {
       <div className="orders-list">
         {orders.map((order) => {
           const statusMeta = getOrderStatusMeta(order.status, order.deliveryType);
+          const paymentLabel = getPaymentTypeLabel(order.paymentType);
           const summary = order.items
             .map((item) => `${item.name} × ${item.qty}`)
             .join(', ');
@@ -82,6 +84,12 @@ export default function OrdersPage() {
                 <span>
                   {order.deliveryType === 'pickup' ? 'Самовывоз' : 'Доставка'}
                 </span>
+                {paymentLabel && (
+                  <>
+                    <span>•</span>
+                    <span>{paymentLabel}</span>
+                  </>
+                )}
               </div>
 
               {summary && <p className="order-card-items">{summary}</p>}

@@ -30,6 +30,8 @@ export interface MenuResponse {
 
 export type DeliveryType = 'delivery' | 'pickup';
 
+export type PaymentType = 'cash' | 'card' | 'qr' | 'transfer';
+
 export type OrderStatus =
   | 'new'
   | 'accepted'
@@ -53,6 +55,7 @@ export interface Order {
   phone: string;
   deliveryType: DeliveryType;
   address: string | null;
+  paymentType: PaymentType | null;
   comment: string;
   status: OrderStatus;
   total: number;
@@ -67,5 +70,6 @@ export interface CreateOrderPayload {
   deliveryType: DeliveryType;
   phone: string;
   address?: string;
+  paymentType?: PaymentType;
   comment?: string;
 }

@@ -1,4 +1,11 @@
-import type { DeliveryType, OrderStatus } from '../src/types.js';
+import type { DeliveryType, OrderStatus, PaymentType } from '../src/types.js';
+
+const PAYMENT_TYPE_LABELS: Record<PaymentType, string> = {
+  cash: 'Наличкой',
+  card: 'Картой',
+  qr: 'QR-код',
+  transfer: 'Переводилкой',
+};
 
 export interface NotificationOrderItem {
   name: string;
@@ -11,6 +18,7 @@ export interface NotificationOrder {
   status: OrderStatus;
   deliveryType: DeliveryType;
   address: string | null;
+  paymentType?: PaymentType | null;
   total: number;
   items: NotificationOrderItem[];
 }
@@ -98,6 +106,11 @@ export function formatOrderStatusNotification(order: NotificationOrder): string 
     lines.push(`<b>Доставка:</b> ${escapeHtml(order.address)}`);
   } else {
     lines.push('<b>Получение:</b> Доставка');
+  }
+
+  const paymentLabel = order.paymentType ? PAYMENT_TYPE_LABELS[order.paymentType] : null;
+  if (paymentLabel) {
+    lines.push(`<b>Оплата при получении:</b> ${paymentLabel}`);
   }
 
   return lines.join('\n');

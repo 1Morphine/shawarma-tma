@@ -1,4 +1,4 @@
-import type { DeliveryType, OrderStatus } from './types';
+import type { DeliveryType, OrderStatus, PaymentType } from './types';
 
 export interface OrderStatusMeta {
   label: string;
@@ -29,6 +29,27 @@ export function getOrderStatusMeta(
 
 export function isTerminalOrderStatus(status: OrderStatus): boolean {
   return status === 'done' || status === 'cancelled';
+}
+
+export const PAYMENT_TYPE_OPTIONS: Array<{ value: PaymentType; label: string }> = [
+  { value: 'cash', label: 'Наличкой' },
+  { value: 'card', label: 'Картой' },
+  { value: 'qr', label: 'QR-код' },
+  { value: 'transfer', label: 'Переводилкой' },
+];
+
+const PAYMENT_TYPE_LABELS: Record<PaymentType, string> = {
+  cash: 'Наличкой',
+  card: 'Картой',
+  qr: 'QR-код',
+  transfer: 'Переводилкой',
+};
+
+export function getPaymentTypeLabel(
+  paymentType: PaymentType | null | undefined,
+): string | null {
+  if (!paymentType) return null;
+  return PAYMENT_TYPE_LABELS[paymentType] ?? null;
 }
 
 export function formatOrderDate(iso: string): string {

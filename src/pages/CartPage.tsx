@@ -6,6 +6,7 @@ import MainButton from '../components/MainButton';
 import { ErrorState, LoadingState } from '../components/StateView';
 import { useCart } from '../context/cartStore';
 import { useMenu } from '../context/menuStore';
+import { PAYMENT_TYPE_OPTIONS } from '../orders';
 import {
   ensureWriteAccess,
   hapticNotification,
@@ -14,7 +15,7 @@ import {
   showAlert,
   tg,
 } from '../telegram';
-import type { DeliveryType } from '../types';
+import type { DeliveryType, PaymentType } from '../types';
 
 export default function CartPage() {
   const navigate = useNavigate();
@@ -30,6 +31,7 @@ export default function CartPage() {
   } = useCart();
 
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('delivery');
+  const [paymentType, setPaymentType] = useState<PaymentType>('cash');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [comment, setComment] = useState('');
@@ -116,6 +118,7 @@ export default function CartPage() {
         deliveryType,
         phone: phone.replace(/[^\d+]/g, ''),
         address: deliveryType === 'delivery' ? address.trim() : undefined,
+        paymentType: deliveryType === 'delivery' ? paymentType : undefined,
         comment: comment.trim() || undefined,
       });
 
@@ -137,6 +140,7 @@ export default function CartPage() {
     validateForm,
     entries,
     deliveryType,
+    paymentType,
     phone,
     address,
     comment,
@@ -301,21 +305,48 @@ export default function CartPage() {
         </label>
 
         {deliveryType === 'delivery' && (
-          <label className="field">
-            <span className="field-label">Адрес доставки</span>
-            <input
-              type="text"
-              className="field-input"
-              placeholder="Улица, дом, подъезд, квартира"
-              value={address}
-              onChange={(e) => {
-                setAddress(e.target.value);
-                setFormError('');
-              }}
-              onFocus={handleFieldFocus}
-              autoComplete="street-address"
-            />
-          </label>
+          <>
+            <label className="field">
+              <span className="field-label">Адрес доставки</span>
+              <input
+                type="text"
+                className="field-input"
+                placeholder="Улица, дом, подъезд, квартира"
+                value={address}
+                onChange={(e) => {
+                  setAddress(e.target.value);
+                  setFormError('');
+                }}
+                onFocus={handleFieldFocus}
+                autoComplete="street-address"
+              />
+            </label>
+
+            <div className="field">
+              <span className="field-label">Оплата при получении</span>
+              <div
+                className="payment-toggle"
+                role="radiogroup"
+                aria-label="Оплата при получении"
+              >
+                {PAYMENT_TYPE_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={paymentType === option.value}
+                    className={`delivery-option ${paymentType === option.value ? 'delivery-option-active' : ''}`}
+                    onClick={() => {
+                      setPaymentType(option.value);
+                      setFormError('');
+                    }}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
         )}
 
         <label className="field">

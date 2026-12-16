@@ -1,11 +1,15 @@
 import { authenticate, requireAdmin } from '../server/auth.js';
 import { sql } from '../server/db.js';
 import { HttpError, jsonOk, readJsonObject, withHttpHandler } from '../server/http.js';
+import type { PaymentType } from '../src/types.js';
+
+const VALID_PAYMENT_TYPES = new Set<PaymentType>(['cash', 'card', 'qr', 'transfer']);
 
 async function getOrder(orderId: number) {
   const [order] = await sql`
     select id, tg_user_id as "tgUserId", customer_name as "customerName",
-           phone, delivery_type as "deliveryType", address, comment,
+           phone, delivery_type as "deliveryType", address,
+           payment_type as "paymentType", comment,
            status, total, notify_error as "notifyError",
            created_at as "createdAt", updated_at as "updatedAt"
     from orders
@@ -38,7 +42,8 @@ export const GET = withHttpHandler(async (request) => {
     if (status === 'active') {
       orders = await sql`
         select id, tg_user_id as "tgUserId", customer_name as "customerName",
-               phone, delivery_type as "deliveryType", address, comment,
+               phone, delivery_type as "deliveryType", address,
+               payment_type as "paymentType", comment,
                status, total, notify_error as "notifyError",
                created_at as "createdAt", updated_at as "updatedAt"
         from orders
@@ -48,7 +53,8 @@ export const GET = withHttpHandler(async (request) => {
     } else if (status) {
       orders = await sql`
         select id, tg_user_id as "tgUserId", customer_name as "customerName",
-               phone, delivery_type as "deliveryType", address, comment,
+               phone, delivery_type as "deliveryType", address,
+               payment_type as "paymentType", comment,
                status, total, notify_error as "notifyError",
                created_at as "createdAt", updated_at as "updatedAt"
         from orders
@@ -58,7 +64,8 @@ export const GET = withHttpHandler(async (request) => {
     } else {
       orders = await sql`
         select id, tg_user_id as "tgUserId", customer_name as "customerName",
-               phone, delivery_type as "deliveryType", address, comment,
+               phone, delivery_type as "deliveryType", address,
+               payment_type as "paymentType", comment,
                status, total, notify_error as "notifyError",
                created_at as "createdAt", updated_at as "updatedAt"
         from orders
@@ -68,7 +75,8 @@ export const GET = withHttpHandler(async (request) => {
   } else {
     orders = await sql`
       select id, tg_user_id as "tgUserId", customer_name as "customerName",
-             phone, delivery_type as "deliveryType", address, comment,
+             phone, delivery_type as "deliveryType", address,
+             payment_type as "paymentType", comment,
              status, total, notify_error as "notifyError",
              created_at as "createdAt", updated_at as "updatedAt"
       from orders
@@ -149,6 +157,25 @@ export const POST = withHttpHandler(async (request) => {
     throw new HttpError(400, 'Укажите адрес доставки (минимум 5 символов)');
   }
   const address = deliveryType === 'delivery' ? rawAddress : null;
+
+  let paymentType: PaymentType | null = null;
+  if (deliveryType === 'delivery') {
+    if (
+      typeof body.paymentType !== 'string' ||
+      !VALID_PAYMENT_TYPES.has(body.paymentType as PaymentType)
+    ) {
+      throw new HttpError(400, 'Выберите способ оплаты при получении');
+    }
+    paymentType = body.paymentType as PaymentType;
+  } else if (body.paymentType !== undefined && body.paymentType !== null) {
+    if (
+      typeof body.paymentType !== 'string' ||
+      !VALID_PAYMENT_TYPES.has(body.paymentType as PaymentType)
+    ) {
+      throw new HttpError(400, 'Неверный способ оплаты');
+    }
+    paymentType = null;
+  }
 
   if (body.comment !== undefined && body.comment !== null && typeof body.comment !== 'string') {
     throw new HttpError(400, 'Неверный комментарий');
@@ -253,10 +280,10 @@ export const POST = withHttpHandler(async (request) => {
   const [order] = await sql`
     with new_order as (
       insert into orders (
-        tg_user_id, customer_name, phone, delivery_type, address, comment, status, total
+        tg_user_id, customer_name, phone, delivery_type, address, payment_type, comment, status, total
       ) values (
         ${user.id}, ${user.firstName}, ${phone},
-        ${deliveryType}, ${address}, ${comment}, 'new', ${total}
+        ${deliveryType}, ${address}, ${paymentType}, ${comment}, 'new', ${total}
       )
       returning id
     ),
