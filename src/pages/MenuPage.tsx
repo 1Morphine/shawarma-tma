@@ -56,7 +56,7 @@ export default function MenuPage() {
                         <div className="dish-body">
                           <div className="dish-header">
                             <h3 className="dish-name">{item.name}</h3>
-                            <span className="dish-price">{item.price} ₽</span>
+                            <span className="dish-price">{item.price} руб.</span>
                           </div>
                           {item.description && (
                             <p className="dish-desc">{item.description}</p>
@@ -108,7 +108,7 @@ export default function MenuPage() {
 
       {totalPrice > 0 && (
         <MainButton
-          text={`Корзина · ${totalPrice} ₽`}
+          text={`Корзина · ${totalPrice} руб.`}
           onClick={() => navigate('/cart')}
         />
       )}

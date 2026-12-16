@@ -190,12 +190,12 @@ function AdminOrdersFeed() {
                       <span>
                         {item.name} × {item.qty}
                       </span>
-                      <span>{item.price * item.qty} ₽</span>
+                      <span>{item.price * item.qty} руб.</span>
                     </div>
                   ))}
                   <div className="order-total-row">
                     <span>Итого</span>
-                    <strong>{order.total} ₽</strong>
+                    <strong>{order.total} руб.</strong>
                   </div>
                 </div>
 

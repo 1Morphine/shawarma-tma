@@ -85,12 +85,12 @@ export function formatOrderStatusNotification(order: NotificationOrder): string 
     lines.push('<b>Состав:</b>');
     for (const item of order.items) {
       const sum = item.price * item.qty;
-      lines.push(`• ${escapeHtml(item.name)} × ${item.qty} — ${sum} ₽`);
+      lines.push(`• ${escapeHtml(item.name)} × ${item.qty} — ${sum} руб.`);
     }
   }
 
   lines.push('');
-  lines.push(`<b>Итого:</b> ${order.total} ₽`);
+  lines.push(`<b>Итого:</b> ${order.total} руб.`);
 
   if (order.deliveryType === 'pickup') {
     lines.push('<b>Получение:</b> Самовывоз');

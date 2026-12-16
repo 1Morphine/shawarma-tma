@@ -141,16 +141,16 @@ function OrderDetailContent({ orderId }: { orderId: number }) {
               <div className="order-item-info">
                 <span className="order-item-name">{item.name}</span>
                 <span className="order-item-sub">
-                  {item.qty} × {item.price} ₽
+                  {item.qty} × {item.price} руб.
                 </span>
               </div>
-              <span className="order-item-sum">{item.price * item.qty} ₽</span>
+              <span className="order-item-sum">{item.price * item.qty} руб.</span>
             </div>
           ))}
         </div>
         <div className="order-total-row">
           <span>Итого</span>
-          <strong>{order.total} ₽</strong>
+          <strong>{order.total} руб.</strong>
         </div>
       </section>
 

@@ -227,7 +227,7 @@ function MenuItemEditorRow({
 
       <div className="admin-edit-grid">
         <label className="field">
-          <span className="field-label">Цена (₽)</span>
+          <span className="field-label">Цена (руб.)</span>
           <input
             type="number"
             min={0}
@@ -496,7 +496,7 @@ function AdminMenuEditor() {
 
             <div className="admin-edit-grid">
               <label className="field">
-                <span className="field-label">Цена (₽)</span>
+                <span className="field-label">Цена (руб.)</span>
                 <input
                   type="number"
                   min={0}

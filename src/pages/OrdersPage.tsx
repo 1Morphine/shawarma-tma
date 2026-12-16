@@ -87,7 +87,7 @@ export default function OrdersPage() {
               {summary && <p className="order-card-items">{summary}</p>}
 
               <div className="order-card-bottom">
-                <span className="order-card-total">{order.total} ₽</span>
+                <span className="order-card-total">{order.total} руб.</span>
                 <span className="order-card-more">Подробнее →</span>
               </div>
             </Link>

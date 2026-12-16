@@ -190,8 +190,8 @@ export default function CartPage() {
                 {item.name}
               </Link>
               <div className="cart-item-meta">
-                <span>{item.price} ₽ × {qty}</span>
-                <strong>{item.price * qty} ₽</strong>
+                <span>{item.price} руб. × {qty}</span>
+                <strong>{item.price * qty} руб.</strong>
               </div>
               {!item.isAvailable && (
                 <span className="badge-unavailable">Нет в наличии</span>
@@ -240,7 +240,7 @@ export default function CartPage() {
 
       <div className="cart-summary">
         <span>Итого</span>
-        <strong>{totalPrice} ₽</strong>
+        <strong>{totalPrice} руб.</strong>
       </div>
 
       <form
@@ -342,7 +342,7 @@ export default function CartPage() {
       </form>
 
       <MainButton
-        text={`Оформить заказ · ${totalPrice} ₽`}
+        text={`Оформить заказ · ${totalPrice} руб.`}
         disabled={hasUnavailable || totalPrice === 0}
         loading={submitting}
         onClick={() => {

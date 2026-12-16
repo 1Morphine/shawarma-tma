@@ -61,7 +61,7 @@ export default function ItemPage() {
         <div className="item-detail-body">
           <div className="item-detail-top">
             <h1 className="item-detail-title">{item.name}</h1>
-            <span className="item-detail-price">{item.price} ₽</span>
+            <span className="item-detail-price">{item.price} руб.</span>
           </div>
 
           {item.description && (
@@ -80,7 +80,7 @@ export default function ItemPage() {
                 className="btn-add"
                 onClick={() => increment(item.id)}
               >
-                Добавить за {item.price} ₽
+                Добавить за {item.price} руб.
               </button>
             ) : (
               <div className="stepper stepper-lg">
@@ -109,7 +109,7 @@ export default function ItemPage() {
 
       {totalPrice > 0 && (
         <MainButton
-          text={`Корзина · ${totalPrice} ₽`}
+          text={`Корзина · ${totalPrice} руб.`}
           onClick={() => navigate('/cart')}
         />
       )}
